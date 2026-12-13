@@ -1,0 +1,33 @@
+name: Defuscator
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: defuscator/defuscator-action@v1
+        id: defuscator
+        with:
+          paths: samples
+          gate: risk
+          fail-on: never
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.defuscator.outputs.sarif-file }}
+
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: defuscator/defuscator-action@v1
+        with:
+          paths: samples
+          gate: risk
+          fail-on: high
